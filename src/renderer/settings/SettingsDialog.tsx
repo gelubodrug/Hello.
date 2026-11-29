@@ -13,7 +13,7 @@ import { connectionName } from "../../shared/connection-name";
 import { compactNumber, t } from "../i18n";
 
 // The same levels the composer offers beside the model.
-const reasoningOptions = [{ value: "off", label: "Provider default" }, ...EFFORT_LEVELS] as const;
+const reasoningOptions = [{ value: "off", label: "Provider default" }, { value: "auto", label: "Auto" }, ...EFFORT_LEVELS] as const;
 const approvalOptions = [
   { value: 'all', label: 'Work without asking', detail: 'Writes in the chat folder and shell commands run straight away' },
   { value: 'writes', label: 'Ask before commands', detail: 'Files in the chat folder are written; a shell command waits for you' },

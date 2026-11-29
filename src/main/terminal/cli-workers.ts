@@ -19,6 +19,7 @@ import type { NotebookPaths, WorkerId, WorkerInfo } from "../../shared/types";
 import { augmentedPath } from "./env";
 import type { WorkerNotebookContext } from "./notebook-context";
 import { usesQwenThinkingSwitch } from "../chat/qwen-thinking";
+import { AUTO_LEVEL } from "../../shared/reasoning";
 import { PI_THEME, PI_THEME_NAME } from "./pi-theme";
 
 export const WORKER_CATALOG: ReadonlyArray<
@@ -57,7 +58,7 @@ export interface EndpointCredentials {
   model: string;
   apiKey?: string | null;
   /** Settings' Reasoning and model compatibility: what decides the thinking switch. */
-  reasoningEffort?: "off" | "low" | "medium" | "high";
+  reasoningEffort?: "off" | "auto" | "low" | "medium" | "high";
   modelCompatibility?: "auto" | "openai" | "qwen-chat-template";
 }
 export interface DetectedWorker extends WorkerInfo {
@@ -360,7 +361,8 @@ export function prepareCliWorkerLaunch(input: {
   // 30.09: "Claude in 10 seconds, the local model in 5 minutes"), each by the
   // way it takes extra request fields. Kimi has none for an OpenAI server: on
   // one, its "off" sends nothing and the server thinks at its own level.
-  const effort = selected.reasoningEffort ?? "off";
+  // A CLI cannot decide per message: Auto runs it at the level Auto thinks at.
+  const effort = (selected.reasoningEffort ?? "off") === "auto" ? AUTO_LEVEL : selected.reasoningEffort ?? "off";
   const qwenThinking = usesQwenThinkingSwitch(endpoint, model, selected.modelCompatibility ?? "auto");
   const thinkingFields = { chat_template_kwargs: { enable_thinking: effort !== "off" } };
   const privateConfig = (name?: string, value?: unknown): string => {

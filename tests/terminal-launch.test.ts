@@ -102,11 +102,14 @@ describe("reused CLI launch boundary", () => {
       api: "openai-completions",
       baseUrl: "http://127.0.0.1:1234/v1",
       apiKey: "$HELLO_CLI_WORKER_API_KEY",
-      models: [{ id: spec.endpoint.model }],
+      // A server on this Mac takes the thinking switch, whatever the model is called.
+      models: [{ id: spec.endpoint.model, reasoning: true, compat: { thinkingFormat: "qwen-chat-template" } }],
     });
     expect(launch.args).toEqual([
       "--model",
       `hello-active/${spec.endpoint.model}`,
+      "--thinking",
+      "off",
     ]);
   });
 
@@ -337,7 +340,7 @@ const NEVER_ASK: Record<string, string[]> = {
         case "pi":
           // The connection's tools as Pi's own (user, 30.09).
           expect(launch.args).toEqual([
-            "--model", `hello-active/${spec.endpoint.model}`,
+            "--model", `hello-active/${spec.endpoint.model}`, "--thinking", "off",
             "--append-system-prompt", context.instructionsPath,
             "-e", context.piExtension!.path,
           ]);
@@ -416,12 +419,13 @@ const NEVER_ASK: Record<string, string[]> = {
     expect(pi.args.slice(0, 4)).toEqual(["--model", `hello-active/${local.model}`, "--thinking", "off"]);
     expect(JSON.parse(readFileSync(join(pi.env.PI_CODING_AGENT_DIR, "models.json"), "utf8")).providers["hello-active"].models)
       .toEqual([{ id: local.model, reasoning: true, compat: { thinkingFormat: "qwen-chat-template" } }]);
-    // Reasoning on says so; another model, or a server not the person's own, is left alone.
+    // Reasoning on says so; a server not the person's own is left alone, whatever the model (27.11: any local model takes the switch).
     expect(JSON.parse(launch("opencode", { ...local, reasoningEffort: "high" }).env.OPENCODE_CONFIG_CONTENT)
       .provider["hello-active"].models[local.model].options).toEqual({ chat_template_kwargs: { enable_thinking: true } });
     expect(JSON.parse(launch("opencode", { ...local, endpointUrl: "https://api.example.test/v1" }).env.OPENCODE_CONFIG_CONTENT)
       .provider["hello-active"].models[local.model]).toEqual({ name: local.model });
-    expect(launch("pi", { ...local, model: "gemma-4-31b" }).args).not.toContain("--thinking");
+    expect(launch("pi", { ...local, model: "house-35b-a3b-4bit" }).args.slice(2, 4)).toEqual(["--thinking", "off"]);
+    expect(launch("pi", { ...local, endpointUrl: "https://api.example.test/v1" }).args).not.toContain("--thinking");
   });
 
   // A CLI set as a chat tab comes back after a restart and continues its

@@ -1255,13 +1255,15 @@ export function ConversationView({
   const lastEffort = (): Effort => {
     let saved: string | null = null;
     try { saved = localStorage.getItem('hello.effort.last'); } catch { /* Best effort. */ }
-    return EFFORT_LEVELS.find(level => level.value === saved)?.value ?? 'medium';
+    return saved === 'auto' ? 'auto' : EFFORT_LEVELS.find(level => level.value === saved)?.value ?? 'medium';
   };
   const effortItems: MenuItem[] = [
     { id: 'thinking', label: 'Thinking', toggle: true, stayOpen: true, checked: effort !== 'off',
       detail: effortHint(reasoningReach({ endpointUrl: chosen.endpointUrl, model: chosen.id, modelCompatibility: settings.modelCompatibility })),
       action: () => setEffort(effort === 'off' ? lastEffort() : 'off') },
-    ...EFFORT_LEVELS.map((level, index): MenuItem => ({ id: `effort:${level.value}`, label: level.label, checked: effort === level.value, separator: index === 0, action: () => setEffort(level.value) })),
+    // Auto (user, 27.11): thinking only for a message that asks for it — a picture, code, numbers, "why", "calculează".
+    { id: 'effort:auto', label: 'Auto', detail: 'Thinks only when the message needs it', checked: effort === 'auto', separator: true, action: () => setEffort('auto') },
+    ...EFFORT_LEVELS.map((level): MenuItem => ({ id: `effort:${level.value}`, label: level.label, checked: effort === level.value, action: () => setEffort(level.value) })),
   ];
   const modelItems: MenuItem[] = catalog.flatMap((connection): MenuItem[] => {
     const name = connection.name || suggestedName(connection.endpointUrl) || connection.endpointUrl;
@@ -1631,7 +1633,7 @@ export function ConversationView({
               </MenuButton>
             </div>
             <MenuButton label={`Reasoning effort: ${effort === 'off' ? 'thinking off' : effort}`} className="model-trigger effort-trigger" items={effortItems}>
-              <span>{effort === 'off' ? 'Off' : EFFORT_LEVELS.find(level => level.value === effort)?.label}</span>
+              <span>{effort === 'off' ? 'Off' : effort === 'auto' ? 'Auto' : EFFORT_LEVELS.find(level => level.value === effort)?.label}</span>
               <ChevronDown size={13} />
             </MenuButton>
             {voiceOn || !api.voice?.transcribe ? (

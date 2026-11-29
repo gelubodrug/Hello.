@@ -580,7 +580,18 @@ High (`shared/reasoning.ts`, `EFFORT_LEVELS`). It is the same
 it reaches Pi as `--thinking`, so a change applies from the next message, in a
 session whose launch says so. Under the switch the menu says what the chat's
 connection does with a level (`effortHint`, from `reasoningReach`): the level
-itself, only on or off, or nothing at all. Nothing above High is offered: for
+itself, only on or off, or nothing at all. A server on this Mac or the local
+network takes on or off for any model on Automatic
+(`chat_template_kwargs.enable_thinking`, `usesQwenThinkingSwitch`), not only
+for a model named Qwen (27.11: a Qwen-family model under another name thought
+9,387 tokens with Thinking off). Where only on or off reaches the server, the
+level is asked of the model in words, one line of its instructions
+(`effortInWords`): a nudge, not a control. **Auto** (27.11) thinks only for a
+message that needs it, by a local rule on the person's own words — a picture,
+more than 280 characters, code, arithmetic, or a word asking for reasoning in
+English or Romanian (`autoThinks`) — and sets Pi's level per message
+(`set_thinking_level`, Medium when it thinks); a CLI, which cannot decide per
+message, runs Auto at Medium. Nothing above High is offered: for
 a model Hello declares to Pi without a `thinkingLevelMap`, Pi sends the
 provider's own value through `high` and treats `xhigh` and `max` as
 unsupported.

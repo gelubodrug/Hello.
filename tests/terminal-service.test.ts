@@ -448,7 +448,7 @@ describe("main terminal service", () => {
     expect(f.openNotebookContext).toHaveBeenCalledWith("chat", f.folder);
     expect(session).toMatchObject({ cwd: f.folder, notebookContext: true });
     expect(f.spawn.mock.calls[0][1]).toEqual([
-      "--model", "hello-active/local-model",
+      "--model", "hello-active/local-model", "--thinking", "off",
       "--append-system-prompt", f.notebookContext.instructionsPath,
       // Its conversation, by an id of Hello's, in a folder that outlives the app.
       "--session-dir", join(f.root, "cli-sessions", "pi"), "--session-id", session.session,

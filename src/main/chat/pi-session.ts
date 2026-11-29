@@ -271,7 +271,8 @@ export async function preparePiLaunch(options: PiLaunchConfiguration) {
       '--session', sessionFile, '--provider', 'hello', '--model', `hello/${settings.model}`,
       '--session-dir', root,
       // One prompt, Hello's own, for every chat (user, 17.11): Pi's is written for tools Hello does not offer.
-      '--thinking', effort, '--system-prompt', promptFile,
+      // Auto starts each session off and is set per message (service.ts, set_thinking_level).
+      '--thinking', effort === 'auto' ? 'off' : effort, '--system-prompt', promptFile,
     ],
   };
 }

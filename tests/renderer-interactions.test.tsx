@@ -458,9 +458,9 @@ describe("real conversation controls", () => {
     // Off until chosen; the trigger says where it stands.
     expect(button("Reasoning effort: thinking off").textContent).toBe("Off");
     await click(button("Reasoning effort: thinking off"));
-    expect([...document.querySelectorAll('[role^="menuitem"] .menu-item-copy')].map(node => node.firstChild?.textContent)).toEqual(["Thinking", "Low", "Medium", "High"]);
-    // A server sent no reasoning setting is said to be one, under the switch.
-    expect(menuItem("Thinking").textContent).toContain("sent no reasoning setting");
+    expect([...document.querySelectorAll('[role^="menuitem"] .menu-item-copy')].map(node => node.firstChild?.textContent)).toEqual(["Thinking", "Auto", "Low", "Medium", "High"]);
+    // A server on this Mac takes on or off (27.11), and the level is asked of the model in words.
+    expect(menuItem("Thinking").textContent).toContain("the level is asked of it in words");
     await click(menuItem("High"));
     expect(mocks.settingsSave).toHaveBeenLastCalledWith({ reasoningEffort: "high" });
     expect(onSettingsChange).toHaveBeenLastCalledWith(expect.objectContaining({ reasoningEffort: "high" }));

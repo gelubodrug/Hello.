@@ -40,6 +40,7 @@ import { outlineOf } from '../sheets/charts';
 import { bringIn, chatFiles, chatFolderOf } from './chat-folder';
 import { scopedPath } from './tools';
 import { helloSystemPrompt, runtimeGuidance } from './pi-instructions';
+import { AUTO_LEVEL, autoThinks, effortInWords, reasoningReach } from '../../shared/reasoning';
 import { answeredRequest, gateQuestionsText, orderSummary, runGate, workOrder, type GateState } from './gate';
 import { runtimeReport, type MeasuredCall } from './runtime-status';
 import { browserOperation, executeToolOutput, toolDefinitions, toolName, type BrowserHooks, type ExtensionTools, type WorkerHooks } from './tools';
@@ -117,6 +118,8 @@ interface Run {
   key: string;
   finished: boolean;
   prompt: string;
+  /** The person's own words for this turn (the request and its answers, not the gate's order): what Auto decides on. */
+  words: string;
   isRetry: boolean;
   attachments?: AttachmentContext;
   web: WebResearch;
@@ -185,6 +188,8 @@ interface ResourceSnapshot {
 type SessionRequest = Pick<Run, 'conversationId' | 'key' | 'controller' | 'isRetry' | 'message'>;
 interface PiSession {
   vision?: boolean;
+  /** The thinking level the session runs at now: what Auto last set, or the launch's. */
+  thinking?: string;
   fingerprint: string;
   rpc: PiRpcProcess;
   bridge: PiToolBridge;
@@ -1176,7 +1181,7 @@ export class ChatService {
     const order = verdict.kind === 'ready' && (verdict.work || answered) ? verdict : null;
     if (order) this.store.setLastOrder(conversationId, orderSummary(order));
     const prompt = order ? workOrder(order, state) : answered ? answeredRequest(state) : text;
-    await this.start(conversationId, settings, message, prompt, attachments);
+    await this.start(conversationId, settings, message, prompt, attachments, [state.request, ...state.answers].join('\n'));
   }
 
   async retry(conversationId: string): Promise<void> {
@@ -1442,6 +1447,7 @@ export class ChatService {
     resumed?: Message,
     prompt?: string,
     attachments?: AttachmentContext,
+    words?: string,
   ): Promise<void> {
     // Invalidate another send that began importing attachments before this run.
     this.generations.set(conversationId, (this.generations.get(conversationId) ?? 0) + 1);
@@ -1471,6 +1477,7 @@ export class ChatService {
       approvalIds: new Set(),
       key,
       finished: false,
+      words: words ?? prompt ?? this.store.listMessages(conversationId).reverse().find(item => item.role === 'user')?.content ?? '',
       prompt: prompt ?? [
         'The user chose Retry. Continue the original request below using the existing conversation and tool results. Do not repeat completed actions. If an interrupted action has an uncertain outcome, inspect its state before deciding what remains. Provide the requested result, or clearly explain what is still missing.',
         'Original user request:',
@@ -1969,7 +1976,9 @@ export class ChatService {
           mcp: resources.mcp.map(tool => ({ name: tool.name, serverName: tool.serverName })),
           catalog: Boolean(this.skillCatalog),
         }, conversation.planning === true,
-        { runbook: conversation.runbook === true, tasks: conversation.tasks === true }, this.askFirst(run.conversationId, settings)), runtime, projectInstructionPrompt(projectInstructions),
+        { runbook: conversation.runbook === true, tasks: conversation.tasks === true }, this.askFirst(run.conversationId, settings)), runtime,
+        // Where only on or off reaches the server, the level is asked for in words.
+        effortInWords(settings.reasoningEffort ?? 'off', reasoningReach(settings)), projectInstructionPrompt(projectInstructions),
         // A server turned on but not signed in to has no tools here: say so, rather than let the model guess at them.
         resources.mcpWaiting.length ? `MCP servers turned on in this chat that need the person to sign in before their tools can be used: ${resources.mcpWaiting.join(', ')}. If the task needs one, say so and point to Sign in beside it in Settings › Extensions; do not guess its tools.` : '',
         ].filter(Boolean).join('\n\n'),
@@ -2011,7 +2020,7 @@ export class ChatService {
             safeError(exit.error || exit.stderr || 'The Pi chat process stopped unexpectedly.', active.key)));
         },
       });
-      const session: PiSession = { fingerprint, vision, rpc, bridge, resources, lastUsed: Date.now() };
+      const session: PiSession = { fingerprint, vision, rpc, bridge, resources, lastUsed: Date.now(), thinking: settings.reasoningEffort === 'auto' ? 'off' : settings.reasoningEffort ?? 'off' };
       this.sessions.set(run.conversationId, session);
       await rpc.start();
       started = true;
@@ -2290,7 +2299,7 @@ export class ChatService {
     const run: Run = {
       startedAt: Date.now(),
       conversationId, message, controller: new AbortController(), promise: Promise.resolve(), approvalIds: new Set(),
-      key: this.store.getApiKey(settings.endpointUrl), finished: false, prompt: '', isRetry: false,
+      key: this.store.getApiKey(settings.endpointUrl), finished: false, prompt: '', words: '', isRetry: false,
       web: new WebResearch(this.store.listMessages(conversationId), { render: this.renderPage }), toolCalls: new Map(), resumed: 0,
       steers: new Map(), steerWork: Promise.resolve(), takingBack: false, steersClosed: false, external: true,
     };
@@ -2574,6 +2583,14 @@ export class ChatService {
       if (!run.isRetry) {
         const sent = this.store.listMessages(run.conversationId).reverse().find(message => message.role === 'user');
         if (sent) await markPiTurn(piConversationDir(this.store.dataDir, run.conversationId), sent.id);
+      }
+      // Auto: thinking only for the messages that need it, decided on the person's words (shared/reasoning.ts).
+      if (settings.reasoningEffort === 'auto' && !command) {
+        const level = autoThinks(run.words, run.attachments?.images.length ?? 0) ? AUTO_LEVEL : 'off';
+        if (session.thinking !== level) {
+          await session.rpc.request({ type: 'set_thinking_level', level }, 5_000);
+          session.thinking = level;
+        }
       }
       const answered = run.attachments?.images.length
         ? await session.rpc.prompt(prompt, { images: run.attachments.images })

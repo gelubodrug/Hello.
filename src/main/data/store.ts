@@ -1064,7 +1064,7 @@ export class DataStore {
       throw new Error('Temperature must be between 0 and 2.');
     if (
       next.reasoningEffort &&
-      !['off', 'low', 'medium', 'high'].includes(next.reasoningEffort)
+      !['off', 'auto', 'low', 'medium', 'high'].includes(next.reasoningEffort)
     )
       throw new Error('Invalid reasoning effort.');
     if (!Number.isInteger(next.contextWindow) || next.contextWindow! < 4096 || next.contextWindow! > 2_000_000)

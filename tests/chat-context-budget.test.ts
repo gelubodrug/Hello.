@@ -174,13 +174,14 @@ describe('how thinking is switched for the model', () => {
     return { reasoning: described.reasoning, thinkingFormat: described.compat.thinkingFormat };
   }
 
-  it('sends Qwen’s switch to a Qwen model on a server of the person’s own', async () => {
+  it('sends Qwen’s switch to any model on a server of the person’s own, whatever it is named', async () => {
+    for (const model of ['house-35b-a3b-4bit', 'gemma-4-31b', 'kimi-k2'])
+      expect(await compat('http://127.0.0.1:8000/v1', model)).toEqual({ reasoning: true, thinkingFormat: 'qwen-chat-template' });
     for (const endpoint of ['http://127.0.0.1:18090/v1', 'http://localhost:8000/v1', 'http://192.168.1.20:8080/v1', 'http://[::1]:8000/v1', 'http://studio.local:8000/v1'])
       expect(await compat(endpoint, 'mlx-community/Qwen3.8-27B-4bit')).toEqual({ reasoning: true, thinkingFormat: 'qwen-chat-template' });
   });
 
-  it('leaves other models, remote servers and an explicit choice as they were', async () => {
-    expect(await compat('http://127.0.0.1:18090/v1', 'gemma-4-31b')).toEqual({ reasoning: false, thinkingFormat: undefined });
+  it('leaves remote servers and an explicit choice as they were', async () => {
     expect(await compat('https://api.example.test/v1', 'qwen3-27b')).toEqual({ reasoning: false, thinkingFormat: undefined });
     expect(await compat('http://127.0.0.1:18090/v1', 'qwen3-27b', 'openai')).toEqual({ reasoning: false, thinkingFormat: undefined });
     expect(await compat('https://api.example.test/v1', 'any-model', 'qwen-chat-template')).toEqual({ reasoning: true, thinkingFormat: 'qwen-chat-template' });
@@ -221,8 +222,10 @@ describe('how far Low/Medium/High reaches', () => {
     expect(await declared('https://api.deepseek.com/v1', 'deepseek-chat')).toMatchObject({ sends: 'switch', reach: 'switch' });
     expect(await declared('http://127.0.0.1:18090/v1', 'mlx-community/Qwen3.8-27B-4bit')).toMatchObject({ sends: 'switch', reach: 'switch' });
     expect(await declared('https://api.example.test/v1', 'any-model', 'qwen-chat-template')).toMatchObject({ sends: 'switch', reach: 'switch' });
-    // MTPLX, Kimi's endpoint, any other OpenAI-compatible server on Automatic.
-    expect(await declared('http://127.0.0.1:18090/v1', 'kimi-k2')).toMatchObject({ sends: 'nothing', reach: 'nothing', reasoning: true });
+    // A server on this Mac takes the switch, whatever the model is called (27.11).
+    expect(await declared('http://127.0.0.1:18090/v1', 'kimi-k2')).toMatchObject({ sends: 'switch', reach: 'switch', reasoning: true });
+    // A remote OpenAI-compatible server on Automatic (Kimi's endpoint, say) is sent nothing.
+    expect(await declared('https://api.example.test/v1', 'kimi-k2')).toMatchObject({ sends: 'nothing', reach: 'nothing', reasoning: true });
     // The remedy Settings now names.
     expect(await declared('http://127.0.0.1:18090/v1', 'kimi-k2', 'openai')).toMatchObject({ sends: 'level', reach: 'level' });
   });
