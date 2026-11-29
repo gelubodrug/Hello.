@@ -214,3 +214,13 @@ what makes the work impossible, such as a required field that is missing.
 **And:** when a fault repeats in a second place, fix the shape, not the
 instance. `description` was the field reported; the fix is that no unknown
 field loses a call.
+
+## 2026-11-27 — Porting an outside project's photo search into AI Search
+- When porting a project's method, copy its rules exactly before adapting; do not "improve" ranking on the side.
+  Embedding a screenshot's OCR text beside the picture vector (the source keeps OCR for word matches only) and
+  boosting every prefix word match above everything broke photo search ("magazin exterior" found spreadsheets,
+  not the storefront).
+- Skipping a part the source has (its OCR) is a decision to state up front, not a silent omission.
+- When the owner wants "something that already works", host it 1:1 (as DSH) instead of porting an approximation;
+  offer the two clean choices (host as-is, or our own from scratch) before writing a port. The port was hosted,
+  then removed the same day (27.11): too young to be useful yet.
