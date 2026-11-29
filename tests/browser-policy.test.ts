@@ -9,6 +9,23 @@ describe('browser safety boundary',()=>{
     expect(browserURL('http://127.0.0.1:8000')).toBe('http://127.0.0.1:8000/');
     for(const url of ['javascript:alert(1)','file:///etc/passwd','data:text/html,hello','https://user:secret@example.com'])expect(()=>browserURL(url)).toThrow();
   });
+  it('reads what was typed as a browser does: a port, localhost and near misses of it, a machine of the person\'s own over http',()=>{
+    expect(browserURL('3000')).toBe('http://localhost:3000/');
+    expect(browserURL(':5173/app')).toBe('http://localhost:5173/app');
+    expect(browserURL('localhost:3000')).toBe('http://localhost:3000/');
+    expect(browserURL('lolocalhost:3000')).toBe('http://localhost:3000/');
+    expect(browserURL('locahost:8080/admin')).toBe('http://localhost:8080/admin');
+    expect(browserURL('localhost')).toBe('http://localhost/');
+    expect(browserURL('127.0.0.1:8000')).toBe('http://127.0.0.1:8000/');
+    expect(browserURL('192.168.1.10')).toBe('http://192.168.1.10/');
+    expect(browserURL('app.localhost:5173')).toBe('http://app.localhost:5173/');
+    expect(browserURL('nas:8080')).toBe('http://nas:8080/');
+    expect(browserURL('example.com/docs')).toBe('https://example.com/docs');
+    // A word near "localhost" without a port is a word; so is a number too big to be a port.
+    expect(browserURL('localist')).toContain('search?q=localist');
+    expect(browserURL('99999')).toContain('search?q=99999');
+    expect(browserURL('hello')).toContain('search?q=hello');
+  });
   it('searches for a bare name no site answers to, never for a machine of the person\'s own',()=>{
     expect(searchInstead(' smarbill.ro ')).toBe('https://www.google.com/search?q=smarbill.ro');
     expect(searchInstead('smarbill.ro/facturi')).toBe('https://www.google.com/search?q=smarbill.ro%2Ffacturi');
