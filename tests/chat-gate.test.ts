@@ -145,3 +145,14 @@ describe('the call itself', () => {
     expect(text).toBe('The human’s request:\ndeschide reddit\n\nHello asked them:\n1. New since when?\n\nThey answered:\nultimele 24h\n\nDo what the request asks, with these answers.');
   });
 });
+
+describe('the gate’s own rules (27.11: it asked which expense was the profit base, twice, in English)', () => {
+  it('takes a field’s usual rules as assumptions, never re-asks an answered question, and answers in the human’s language', async () => {
+    const { gatePrompt } = await import('../src/main/chat/gate');
+    const prompt = gatePrompt(false);
+    expect(prompt).toContain('a profit tax is taken on revenue minus all the expenses given');
+    expect(prompt).toContain('never ask that question again');
+    expect(prompt).toContain('never in English');
+  });
+});
+
